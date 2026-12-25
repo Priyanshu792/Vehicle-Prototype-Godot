@@ -1,0 +1,665 @@
+extends RigidBody3D
+
+const AIR_DENSITY := 1.225
+const HOLD_SPEED := 0.4
+const MAX_COMBINED_SLIP_ANGLE := 1.5
+const MIN_SPIN_SPEED := 1.0
+const SPIN_OVERLOAD := 1.25
+const LONGITUDINAL_PEAK_SLIP := 0.15
+const LATERAL_PEAK_ANGLE := deg_to_rad(6.0)
+const ROLLING_RESISTANCE_SPEED := 0.1
+const REV_LIMITER_BAND := 250.0
+const SHIFT_DELAY := 0.4
+const CLUTCH_CLOSED_THROTTLE := 0.25
+const REV_UP_RATE := 11.0
+const CLUTCH_PULL_RATE := 900.0
+const COAST_RATE := 2600.0
+const IDLE_RETURN_RATE := 1800.0
+const TRACTION_CUT_RATE := 8.0
+const TRACTION_RECOVER_RATE := 3.0
+const TRACTION_SCALE_SPINNING := 0.25
+
+@export_category("Vehicle")
+
+@export_group("Chassis")
+## Total vehicle mass in kilograms.
+@export_range(500.0, 5000.0, 10.0) var vehicle_mass := 1420.0
+## Local offset of the vehicle's center of mass.
+@export var center_of_mass_offset := Vector3(0.0, 0.45, 0.125)
+## Width of the body collision and lower body visual.
+@export_range(1.0, 3.0, 0.01) var body_width := 1.8
+## Length of the body collision and lower body visual.
+@export_range(2.0, 8.0, 0.01) var body_length := 4.5
+## Height of the body collision and lower body visual.
+@export_range(0.2, 1.5, 0.01) var body_height := 0.5
+## Air drag coefficient multiplied by frontal area.
+@export_range(0.0, 5.0, 0.01) var drag_area := 0.64
+## Collision layers that the wheel raycasts can hit.
+@export_flags_3d_physics var ground_mask := 1
+
+@export_group("Axles and Steering")
+## Distance from the left wheel center to the right wheel center.
+@export_range(1.0, 3.0, 0.01) var track_width := 1.84
+## Front axle position along the vehicle's local forward axis.
+@export_range(-3.0, 3.0, 0.01) var front_axle_position := 1.51
+## Rear axle position along the vehicle's local forward axis.
+@export_range(-3.0, 3.0, 0.01) var rear_axle_position := -1.26
+## Height of the suspension mount above the local ground origin.
+@export_range(0.2, 1.5, 0.01) var mount_height := 0.67
+## Diameter of the tightest turn circle.
+@export_range(5.0, 30.0, 0.1) var turning_circle := 10.4
+## Local position of the line around which all axles steer.
+@export_range(-5.0, 5.0, 0.01) var turn_center := -1.26
+
+@export_group("Wheels and Suspension")
+## Wheel radius in meters.
+@export_range(0.1, 1.0, 0.01) var wheel_radius := 0.35
+## Wheel and tire mass in kilograms.
+@export_range(5.0, 50.0, 1.0) var wheel_mass := 20.0
+## Suspension travel in meters.
+@export_range(0.1, 1.0, 0.01) var suspension_travel := 0.4
+## Spring rate in newtons per meter.
+@export_range(1000.0, 100000.0, 100.0) var spring_rate := 30672.0
+## Damper rate in newton-seconds per meter.
+@export_range(100.0, 10000.0, 10.0) var damper_rate := 3067.0
+## Scene paths of the four wheel pivot nodes.
+@export var wheel_visual_paths: Array[NodePath] = [
+	NodePath("WheelPivotFL"),
+	NodePath("WheelPivotFR"),
+	NodePath("WheelPivotRL"),
+	NodePath("WheelPivotRR"),
+]
+
+@export_group("Tire")
+## Peak longitudinal grip of the tire.
+@export_range(0.1, 2.0, 0.01) var tire_longitudinal_peak_grip := 1.0
+## Peak lateral grip of the tire.
+@export_range(0.1, 2.0, 0.01) var tire_lateral_peak_grip := 1.05
+## Rolling resistance coefficient on a hard road.
+@export_range(0.0, 0.1, 0.001) var rolling_resistance := 0.012
+
+@export_group("Brakes")
+## Maximum foot-brake torque per wheel.
+@export_range(0.0, 10000.0, 100.0) var max_brake_torque := 4000.0
+## Maximum handbrake torque per rear wheel.
+@export_range(0.0, 15000.0, 100.0) var max_handbrake_torque := 8000.0
+
+@export_group("Engine and Gearbox")
+## Maximum engine torque at the crankshaft.
+@export_range(50.0, 1000.0, 10.0) var max_engine_torque := 320.0
+## Engine idle speed in rpm.
+@export_range(500.0, 2000.0, 10.0) var idle_rpm := 1000.0
+## Engine maximum speed in rpm.
+@export_range(3000.0, 10000.0, 100.0) var max_rpm := 7200.0
+## Engine braking torque near maximum rpm.
+@export_range(0.0, 200.0, 5.0) var engine_brake_torque := 60.0
+## Engine speed used while moving off with a closed clutch.
+@export_range(1000.0, 6000.0, 100.0) var launch_rpm := 3600.0
+## Gear ratios from first gear to top gear.
+@export var gear_ratios: Array[float] = [4.20, 2.49, 1.66, 1.24, 1.00]
+## Reverse gear ratio.
+@export_range(1.0, 10.0, 0.01) var reverse_ratio := 3.8
+## Final drive ratio.
+@export_range(1.0, 10.0, 0.01) var final_drive_ratio := 3.556
+
+@export_group("Assists")
+## Strength of traction control from 0 off to 1 full.
+@export_range(0.0, 1.0, 0.01) var traction_control_strength := 1.0
+## Strength of anti-lock braking from 0 off to 1 full.
+@export_range(0.0, 1.0, 0.01) var anti_lock_strength := 1.0
+
+var throttle := 0.0
+var brake := 0.0
+var handbrake := 0.0
+var steer := 0.0
+var engine_rpm := idle_rpm
+var gear := 1
+var shift_timer := 0.0
+var speed_forward := 0.0
+var travel_speed := 0.0
+var grounded_wheels := 0
+
+var wheels: Array[Wheel] = []
+
+
+class Wheel:
+	var controller: Node3D
+	var local_mount := Vector3.ZERO
+	var side := -1.0
+	var axle_position := 0.0
+	var is_rear := false
+	var is_driven := false
+	var visual: Node3D
+	var wheel_mesh: Node3D
+	var rim_mesh: Node3D
+	var is_grounded := false
+	var spring_length := 0.4
+	var compression := 0.0
+	var suspension_force := 0.0
+	var load := 0.0
+	var contact_point := Vector3.ZERO
+	var contact_normal := Vector3.UP
+	var ground_velocity := Vector3.ZERO
+	var forward := Vector3.FORWARD
+	var right := Vector3.RIGHT
+	var forward_speed := 0.0
+	var side_speed := 0.0
+	var angular_velocity := 0.0
+	var has_own_spin := false
+	var is_spinning := false
+	var longitudinal_grip := 0.0
+	var lateral_grip := 0.0
+	var slip_ratio := 0.0
+	var slip_angle := 0.0
+	var steer_angle := 0.0
+	var drive_torque := 0.0
+	var brake_torque := 0.0
+	var inertia := 0.0
+	var traction_scale := 1.0
+	var shown_angular_velocity := 0.0
+	var spin_angle := 0.0
+
+	func _init(p_controller: Node3D, p_local_mount: Vector3, p_side: float,
+			p_axle_position: float, p_is_rear: bool, p_is_driven: bool,
+			p_visual: Node3D) -> void:
+		controller = p_controller
+		local_mount = p_local_mount
+		side = p_side
+		axle_position = p_axle_position
+		is_rear = p_is_rear
+		is_driven = p_is_driven
+		visual = p_visual
+		wheel_mesh = p_visual.get_node_or_null("WheelMesh")
+		rim_mesh = p_visual.get_node_or_null("RimMesh")
+		spring_length = controller.suspension_travel
+		inertia = 0.5 * controller.wheel_mass * controller.wheel_radius * controller.wheel_radius
+
+	func updateContact(state: PhysicsDirectBodyState3D) -> void:
+		var body := controller as RigidBody3D
+		var origin := body.global_transform * local_mount
+		var direction := -body.global_basis.y
+		var destination: Vector3 = origin + direction * (controller.suspension_travel + controller.wheel_radius)
+		var query := PhysicsRayQueryParameters3D.create(
+			origin, destination, controller.ground_mask, [body.get_rid()]
+		)
+		var hit := state.get_space_state().intersect_ray(query)
+		is_grounded = not hit.is_empty()
+
+		if not is_grounded:
+			spring_length = controller.suspension_travel
+			suspension_force = 0.0
+			load = 0.0
+			ground_velocity = Vector3.ZERO
+			forward_speed = 0.0
+			side_speed = 0.0
+			return
+
+		contact_point = hit.position
+		contact_normal = hit.normal
+		spring_length = origin.distance_to(hit.position) - controller.wheel_radius
+		compression = controller.suspension_travel - spring_length
+
+		ground_velocity = Vector3.ZERO
+		if hit.collider is RigidBody3D:
+			var ground_body := hit.collider as RigidBody3D
+			ground_velocity = ground_body.linear_velocity
+			ground_velocity += ground_body.angular_velocity.cross(
+				hit.position - ground_body.global_position
+			)
+		var relative_velocity := state.get_velocity_at_local_position(
+			hit.position - body.global_position
+		) - ground_velocity
+		var compression_speed := -relative_velocity.dot(body.global_basis.y)
+		var spring: float = controller.spring_rate * compression + controller.damper_rate * compression_speed
+		suspension_force = max(0.0, spring)
+		load = suspension_force
+
+		var heading := body.global_basis.z.rotated(
+			body.global_basis.y, deg_to_rad(-steer_angle)
+		)
+		forward = heading - contact_normal * heading.dot(contact_normal)
+		if forward.length_squared() < 0.0001:
+			forward = body.global_basis.z
+		forward = forward.normalized()
+		right = contact_normal.cross(forward).normalized()
+		forward_speed = relative_velocity.dot(forward)
+		side_speed = relative_velocity.dot(right)
+
+	func applyTireForce(state: PhysicsDirectBodyState3D, dt: float) -> void:
+		if not is_grounded:
+			longitudinal_grip = 0.0
+			lateral_grip = 0.0
+			return
+
+		updateGrip(is_braking(), dt)
+		limitByWheelTorque(dt)
+		applyFrictionCircle()
+
+		var normal_force := suspension_force * body_up_component()
+		var longitudinal_force := longitudinal_grip * load
+		var rolling_resistance: float = -controller.rolling_resistance * load * controller.clampf(
+			forward_speed / ROLLING_RESISTANCE_SPEED, -1.0, 1.0
+		)
+		var force := contact_normal * normal_force
+		force += forward * (longitudinal_force + rolling_resistance)
+		force += right * lateral_grip * load
+		state.apply_force(force, contact_point - controller.global_position)
+
+	func updateGrip(is_braking: bool, dt: float) -> void:
+		var absolute_forward_speed: float = abs(forward_speed)
+		var slip_speed: float = angular_velocity * controller.wheel_radius - forward_speed
+		if absolute_forward_speed > 0.0:
+			slip_ratio = controller.clampf(
+				slip_speed / absolute_forward_speed, -1.0, 1.0
+			)
+		else:
+			slip_ratio = sign(slip_speed)
+
+		slip_angle = atan2(abs(side_speed), absolute_forward_speed)
+		var is_holding: bool = is_braking and absolute_forward_speed < HOLD_SPEED
+		var is_locked: bool = is_braking and angular_velocity == 0.0
+		updateSpinning(slip_speed, absolute_forward_speed)
+		var is_rolling: bool = not is_holding and not is_locked and not is_spinning
+
+		var longitudinal_target := 0.0
+		var lateral_target := lateral_grip_curve(slip_angle)
+		if is_holding:
+			longitudinal_target = -sign(forward_speed)
+		elif is_rolling:
+			longitudinal_target = longitudinal_grip_curve(abs(slip_ratio))
+			longitudinal_target *= sign(slip_ratio)
+		else:
+			var combined: float = controller.square_root(
+				pow(abs(slip_ratio) / LONGITUDINAL_PEAK_SLIP, 2.0)
+				+ pow(tan(min(slip_angle, MAX_COMBINED_SLIP_ANGLE)) / tan(LATERAL_PEAK_ANGLE), 2.0)
+			)
+			if combined > 0.0:
+				longitudinal_target = longitudinal_grip_curve(combined * LONGITUDINAL_PEAK_SLIP)
+				longitudinal_target *= sign(slip_ratio)
+				lateral_target = lateral_grip_curve(atan(combined * tan(LATERAL_PEAK_ANGLE)))
+			else:
+				longitudinal_target = longitudinal_grip_curve(abs(slip_ratio))
+				longitudinal_target *= sign(slip_ratio)
+
+		lateral_target *= -sign(side_speed)
+		var longitudinal_relaxation: float = controller.clampf(
+			abs(slip_speed) * dt / 0.01, 0.0, 1.0
+		)
+		var lateral_relaxation: float = controller.clampf(
+			abs(side_speed) * dt / 0.007, 0.0, 1.0
+		)
+		longitudinal_grip = controller.lerp(
+			longitudinal_grip, longitudinal_target, longitudinal_relaxation
+		)
+		lateral_grip = controller.lerp(lateral_grip, lateral_target, lateral_relaxation)
+
+	func updateSpinning(slip_speed: float, absolute_forward_speed: float) -> void:
+		var peak_torque: float = (
+			load * controller.wheel_radius * controller.tire_longitudinal_peak_grip
+		)
+		var is_overloaded: bool = abs(drive_torque) > SPIN_OVERLOAD * peak_torque
+		var is_loose: bool = has_own_spin and is_driven and (
+			abs(drive_torque) > peak_torque
+			or abs(slip_speed) > max(
+				LONGITUDINAL_PEAK_SLIP * absolute_forward_speed, MIN_SPIN_SPEED
+			)
+		)
+		is_spinning = is_overloaded or is_loose
+
+	func limitByWheelTorque(dt: float) -> void:
+		var wheel_torque: float = max(
+			inertia * abs(angular_velocity - forward_speed / controller.wheel_radius) / dt,
+			brake_torque
+		)
+		var max_grip: float = wheel_torque / controller.wheel_radius / max(load, 0.001)
+		longitudinal_grip = controller.clampf(longitudinal_grip, -max_grip, max_grip)
+
+	func applyFrictionCircle() -> void:
+		var combined: float = controller.square_root(
+			pow(longitudinal_grip / controller.tire_longitudinal_peak_grip, 2.0)
+			+ pow(lateral_grip / controller.tire_lateral_peak_grip, 2.0)
+		)
+		if combined > 1.0:
+			longitudinal_grip /= combined
+			lateral_grip /= combined
+
+	func updateTractionControl(dt: float) -> void:
+		var target := TRACTION_SCALE_SPINNING if is_spinning else 1.0
+		var rate := TRACTION_CUT_RATE if target < traction_scale else TRACTION_RECOVER_RATE
+		traction_scale = controller.moveTowards(
+			traction_scale, target, rate * dt * controller.traction_control_strength
+		)
+
+	func updateSpin(dt: float) -> void:
+		if is_grounded and not is_spinning:
+			angular_velocity = forward_speed / controller.wheel_radius
+			angular_velocity += drive_torque / inertia * dt
+		else:
+			var spin := angular_velocity
+			spin += (
+				drive_torque - longitudinal_grip * load * controller.wheel_radius
+			) / inertia * dt
+			if is_grounded:
+				angular_velocity = spin
+			else:
+				angular_velocity = controller.moveTowards(spin, 0.0, 5.0 / inertia * dt)
+
+		has_own_spin = not is_grounded or is_spinning
+		angular_velocity = controller.moveTowards(
+			angular_velocity, 0.0, brake_torque / inertia * dt
+		)
+		if is_grounded and not is_spinning:
+			shown_angular_velocity = (
+				forward_speed + slip_ratio * abs(forward_speed)
+			) / controller.wheel_radius
+		else:
+			shown_angular_velocity = angular_velocity
+
+	func is_braking() -> bool:
+		return brake_torque > 0.0
+
+	func body_up_component() -> float:
+		return controller.global_basis.y.dot(contact_normal)
+
+	func longitudinal_grip_curve(slip: float) -> float:
+		if slip <= LONGITUDINAL_PEAK_SLIP:
+			return controller.tire_longitudinal_peak_grip * slip / LONGITUDINAL_PEAK_SLIP
+		var sliding_grip: float = controller.tire_longitudinal_peak_grip * 0.7
+		return controller.lerp(
+			controller.tire_longitudinal_peak_grip,
+			sliding_grip,
+			(slip - LONGITUDINAL_PEAK_SLIP) / (1.0 - LONGITUDINAL_PEAK_SLIP)
+		)
+
+	func lateral_grip_curve(slip_angle_value: float) -> float:
+		var peak_grip: float = controller.tire_lateral_peak_grip
+		if slip_angle_value <= LATERAL_PEAK_ANGLE:
+			return peak_grip * slip_angle_value / LATERAL_PEAK_ANGLE
+		var sliding_grip: float = peak_grip * 0.75 / 1.05
+		return controller.lerp(
+			peak_grip,
+			sliding_grip,
+			(slip_angle_value - LATERAL_PEAK_ANGLE) / (PI / 2.0 - LATERAL_PEAK_ANGLE)
+		)
+
+
+func _ready() -> void:
+	mass = vehicle_mass
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = center_of_mass_offset
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = 0.0
+	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	angular_damp = 0.0
+
+	var body_collision := get_node_or_null("BodyCollision") as CollisionShape3D
+	if body_collision and body_collision.shape is BoxShape3D:
+		var body_shape := body_collision.shape as BoxShape3D
+		body_shape.size = Vector3(body_width, body_height, body_length)
+		body_collision.position = Vector3(0.0, center_of_mass_offset.y, 0.0)
+
+	var body_mesh := get_node_or_null("BodyMesh") as MeshInstance3D
+	if body_mesh and body_mesh.mesh is BoxMesh:
+		var body_box := body_mesh.mesh as BoxMesh
+		body_box.size = Vector3(body_width, body_height, body_length)
+		body_mesh.position = Vector3(0.0, center_of_mass_offset.y, 0.0)
+
+	wheels.clear()
+	var half_track := track_width * 0.5
+	var visual_front_left := get_node_or_null(wheel_visual_paths[0]) as Node3D
+	var visual_front_right := get_node_or_null(wheel_visual_paths[1]) as Node3D
+	var visual_rear_left := get_node_or_null(wheel_visual_paths[2]) as Node3D
+	var visual_rear_right := get_node_or_null(wheel_visual_paths[3]) as Node3D
+	wheels.append(Wheel.new(
+		self, Vector3(-half_track, mount_height, front_axle_position),
+		-1.0, front_axle_position, false, false, visual_front_left
+	))
+	wheels.append(Wheel.new(
+		self, Vector3(half_track, mount_height, front_axle_position),
+		1.0, front_axle_position, false, false, visual_front_right
+	))
+	wheels.append(Wheel.new(
+		self, Vector3(-half_track, mount_height, rear_axle_position),
+		-1.0, rear_axle_position, true, true, visual_rear_left
+	))
+	wheels.append(Wheel.new(
+		self, Vector3(half_track, mount_height, rear_axle_position),
+		1.0, rear_axle_position, true, true, visual_rear_right
+	))
+
+
+func _physics_process(delta: float) -> void:
+	updateInput(delta)
+
+
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	var dt := state.step
+	grounded_wheels = 0
+	updateSteering(state)
+	for wheel in wheels:
+		wheel.updateContact(state)
+		if wheel.is_grounded:
+			grounded_wheels += 1
+
+	updateGearbox(dt)
+	updateDrive(dt)
+	updateWheelTorques(state, dt)
+	applyAirDrag(state)
+	updateSpeed(state)
+
+
+func updateInput(dt: float) -> void:
+	var throttle_key := 0.0
+	if Input.is_key_pressed(KEY_W):
+		throttle_key = 1.0
+	elif Input.is_key_pressed(KEY_R):
+		throttle_key = -1.0
+	throttle = moveTowards(throttle, throttle_key, 5.0 * dt)
+
+	var brake_key := 1.0 if Input.is_key_pressed(KEY_S) else 0.0
+	brake = moveTowards(brake, brake_key, 4.0 * dt)
+	handbrake = 1.0 if Input.is_key_pressed(KEY_SPACE) else 0.0
+
+	var steer_key := 0.0
+	if Input.is_key_pressed(KEY_D):
+		steer_key = 1.0
+	elif Input.is_key_pressed(KEY_A):
+		steer_key = -1.0
+	steer = steer_key
+
+
+func updateSteering(state: PhysicsDirectBodyState3D) -> void:
+	var min_turn_radius: float = turning_circle * 0.5
+	var speed_squared: float = max(speed_forward * speed_forward, 1.0)
+	var grip_steer: float = tire_lateral_peak_grip * 9.81 * min_turn_radius / speed_squared
+	var limited_steer := clampf(steer, -grip_steer, grip_steer)
+	if speed_forward > 3.0:
+		var yaw_rate := state.get_angular_velocity().dot(global_basis.y)
+		var yawing_steer := yaw_rate * min_turn_radius / speed_forward
+		var led := limited_steer + 2.0 * (limited_steer - yawing_steer)
+		if steer > 0.0:
+			limited_steer = clampf(led, 0.0, steer)
+		elif steer < 0.0:
+			limited_steer = clampf(led, steer, 0.0)
+	var steer_for_angles := limited_steer
+
+	var front_inner := 0.0
+	var front_outer := 0.0
+	if abs(steer_for_angles) > 0.0001:
+		var turn_radius: float = min_turn_radius / abs(steer_for_angles)
+		var half_track := track_width * 0.5
+		var offset := front_axle_position - turn_center
+		front_inner = rad_to_deg(atan2(offset, turn_radius - half_track))
+		front_outer = rad_to_deg(atan2(offset, turn_radius + half_track))
+
+	for wheel in wheels:
+		wheel.steer_angle = 0.0
+		if wheel.axle_position > 0.0:
+			if steer_for_angles > 0.0:
+				wheel.steer_angle = front_outer if wheel.side < 0.0 else front_inner
+			elif steer_for_angles < 0.0:
+				wheel.steer_angle = -front_inner if wheel.side < 0.0 else -front_outer
+
+
+func updateDrive(dt: float) -> void:
+	var ratio: float = gear_ratio()
+	var driven_angular_velocity := 0.0
+	var driven_count := 0
+	for wheel in wheels:
+		if wheel.is_driven:
+			driven_angular_velocity += wheel.angular_velocity
+			driven_count += 1
+	if driven_count > 0:
+		driven_angular_velocity /= driven_count
+
+	var wheel_rpm: float = abs(driven_angular_velocity * ratio * 60.0 / TAU)
+	var gearbox_speed: float = abs(wheel_rpm)
+	var clutch: float = clampf(abs(throttle) / CLUTCH_CLOSED_THROTTLE, 0.0, 1.0)
+	var throttle_torque: float = max_engine_torque * torqueShareAtRpm(engine_rpm) * abs(throttle)
+
+	if abs(throttle) > 0.0 and clutch >= 1.0:
+		engine_rpm = max(wheel_rpm, launch_rpm)
+	elif abs(throttle) > 0.0:
+		engine_rpm += throttle_torque * REV_UP_RATE * dt
+		engine_rpm = moveTowards(
+			engine_rpm, max(gearbox_speed, idle_rpm), clutch * CLUTCH_PULL_RATE * dt
+		)
+	elif gearbox_speed > idle_rpm * 1.25:
+		engine_rpm = moveTowards(engine_rpm, gearbox_speed, COAST_RATE * dt)
+	else:
+		engine_rpm = moveTowards(engine_rpm, idle_rpm, IDLE_RETURN_RATE * dt)
+	engine_rpm = clampf(engine_rpm, idle_rpm, max_rpm)
+
+	var engine_torque: float = max_engine_torque * torqueShareAtRpm(engine_rpm) * abs(throttle)
+	if engine_rpm > max_rpm - REV_LIMITER_BAND:
+		engine_torque *= inverseLerp(max_rpm, max_rpm - REV_LIMITER_BAND, engine_rpm)
+
+	var drive_torque: float = (
+		engine_torque * clutch * ratio * signPos(throttle * sign(ratio))
+	)
+	if throttle == 0.0:
+		var engine_brake := engine_brake_torque * inverseLerp(1250.0, 6480.0, abs(engine_rpm))
+		drive_torque = -engine_brake * abs(ratio) * sign(speed_forward)
+
+	for wheel in wheels:
+		wheel.drive_torque = 0.0
+		if wheel.is_driven:
+			wheel.drive_torque = drive_torque * 0.5
+			wheel.drive_torque = capTorque(
+				wheel.drive_torque,
+				wheel.load * wheel_radius * tire_longitudinal_peak_grip
+			)
+
+
+func torqueShareAtRpm(rpm: float) -> float:
+	var rpm_share := (rpm - idle_rpm) / (max_rpm - idle_rpm)
+	if rpm_share <= 0.42:
+		return lerp(0.6, 1.0, rpm_share / 0.42)
+	if rpm_share <= 0.97:
+		return lerp(1.0, 0.9, (rpm_share - 0.42) / 0.55)
+	return lerp(0.9, 0.0, (rpm_share - 0.97) / 0.03)
+
+
+func gear_ratio() -> float:
+	if gear < 0:
+		return -reverse_ratio * final_drive_ratio
+	return gear_ratios[clampi(gear - 1, 0, gear_ratios.size() - 1)] * final_drive_ratio
+
+
+func updateGearbox(dt: float) -> void:
+	shift_timer -= dt
+	if throttle < 0.0 and gear > 0 and speed_forward < 1.0:
+		gear = -1
+		shift_timer = SHIFT_DELAY
+	elif throttle > 0.0 and gear < 0 and speed_forward > -1.0:
+		gear = 1
+		shift_timer = SHIFT_DELAY
+
+	if shift_timer > 0.0 or gear < 0 or grounded_wheels == 0:
+		return
+
+	var road_rpm: float = abs(speed_forward / wheel_radius * gear_ratio() * 60.0 / TAU)
+	if gear < gear_ratios.size() and road_rpm > 6500.0:
+		gear += 1
+		shift_timer = SHIFT_DELAY
+	elif road_rpm < 3000.0 and gear > 1:
+		gear -= 1
+		shift_timer = SHIFT_DELAY
+
+
+func updateWheelTorques(state: PhysicsDirectBodyState3D, dt: float) -> void:
+	for wheel in wheels:
+		var requested_brake := max_brake_torque * brake
+		requested_brake *= 1.0 if not wheel.is_rear else 0.5
+		var peak_torque := wheel.load * wheel_radius * tire_longitudinal_peak_grip
+		wheel.brake_torque = min(requested_brake, peak_torque)
+		if anti_lock_strength > 0.0:
+			wheel.brake_torque = lerp(
+				requested_brake,
+				min(requested_brake, peak_torque),
+				anti_lock_strength
+			)
+		if wheel.is_rear:
+			wheel.brake_torque = max(wheel.brake_torque, max_handbrake_torque * handbrake)
+
+		wheel.updateTractionControl(dt)
+		wheel.drive_torque *= wheel.traction_scale
+		wheel.applyTireForce(state, dt)
+		wheel.updateSpin(dt)
+
+
+func applyAirDrag(state: PhysicsDirectBodyState3D) -> void:
+	var velocity := state.get_linear_velocity()
+	var force := -0.5 * AIR_DENSITY * drag_area * velocity.length() * velocity
+	state.apply_force(force, center_of_mass)
+
+
+func updateSpeed(state: PhysicsDirectBodyState3D) -> void:
+	speed_forward = state.get_linear_velocity().dot(global_basis.z)
+	travel_speed = speed_forward
+
+
+func clampf(value: float, minimum: float, maximum: float) -> float:
+	return clamp(value, minimum, maximum)
+
+
+func lerp(from: float, to: float, weight: float) -> float:
+	return from + (to - from) * clampf(weight, 0.0, 1.0)
+
+
+func inverseLerp(from: float, to: float, value: float) -> float:
+	if from == to:
+		return 0.0
+	return clampf((value - from) / (to - from), 0.0, 1.0)
+
+
+func moveTowards(current: float, target: float, max_delta: float) -> float:
+	if abs(target - current) <= max_delta:
+		return target
+	return current + sign(target - current) * max_delta
+
+
+func signPos(value: float) -> float:
+	return 1.0 if value >= 0.0 else -1.0
+
+
+func square_root(value: float) -> float:
+	return sqrt(value)
+
+
+func capTorque(value: float, limit: float) -> float:
+	return sign(value) * min(abs(value), limit)
+
+
+func _process(_delta: float) -> void:
+	for wheel in wheels:
+		if wheel.visual:
+			wheel.visual.position = wheel.local_mount - Vector3.UP * wheel.spring_length
+			wheel.visual.rotation.y = deg_to_rad(wheel.steer_angle)
+			wheel.spin_angle = fmod(
+				wheel.spin_angle + wheel.shown_angular_velocity * _delta, TAU
+			)
+			if wheel.wheel_mesh:
+				wheel.wheel_mesh.rotation.x = wheel.spin_angle
+			if wheel.rim_mesh:
+				wheel.rim_mesh.rotation.x = wheel.spin_angle
