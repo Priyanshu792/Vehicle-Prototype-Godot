@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://dh2c6dw6iis56"]
+
+[ext_resource type="Script" uid="uid://did00uf76y5n0" path="res://generic_vehicle_system/generic_vehicle_controller.gd" id="1_2v7yw"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(1.8, 0.5, 4.5)
+
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_editor"]
+
+[node name="Vehicle" type="RigidBody3D" unique_id=1781705037]
+transform = Transform3D(0.9903102, -0.0014131849, 0.13886653, 0.0015681006, 0.99999833, -0.0010061705, -0.13886487, 0.0012141777, 0.9903106, -1.148802, 0.06593932, 8.428661)
+mass = 1420.0
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, 0.45, 0.125)
+linear_velocity = Vector3(0.36021978, 0.0074485475, 2.503509)
+linear_damp_mode = 1
+angular_velocity = Vector3(-0.0012285251, -0.04016293, 0.0048515247)
+angular_damp_mode = 1
+script = ExtResource("1_2v7yw")
+
+[node name="BodyCollision" type="CollisionShape3D" parent="." unique_id=1064116990]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("BoxShape3D_body")
+
+[node name="BodyModelRoot" type="Node3D" parent="." unique_id=456665451]
+
+[node name="WheelModelRoot" type="Node3D" parent="." unique_id=456665452]
+
+[node name="EditorDebugMesh" type="MeshInstance3D" parent="." unique_id=456665453]
+mesh = SubResource("ImmediateMesh_editor")

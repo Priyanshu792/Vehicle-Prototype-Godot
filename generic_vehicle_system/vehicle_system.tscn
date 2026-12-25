@@ -1,19 +1,23 @@
 [gd_scene format=3 uid="uid://bl0s3nyanbhea"]
 
+[ext_resource type="Texture2D" uid="uid://bt5btd0geggjl" path="res://assets/icon.svg" id="1_5qceu"]
 [ext_resource type="Script" uid="uid://did00uf76y5n0" path="res://generic_vehicle_system/generic_vehicle_controller.gd" id="1_vehicle_controller"]
-[ext_resource type="Script" path="res://generic_vehicle_system/camera_controller.gd" id="2_camera_controller"]
+[ext_resource type="Script" uid="uid://bvsbmlyoghjuy" path="res://generic_vehicle_system/camera_controller.gd" id="2_camera_controller"]
 [ext_resource type="PackedScene" path="res://generic_vehicle_system/debug_menu.tscn" id="3_debug_menu"]
-[ext_resource type="PackedScene" path="res://generic_vehicle_system/vehicle_setup_menu.tscn" id="4_vehicle_setup_menu"]
+[ext_resource type="PackedScene" uid="uid://gebubasqsgm6" path="res://generic_vehicle_system/vehicle_setup_menu.tscn" id="4_vehicle_setup_menu"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
-size = Vector3(200, 0.2, 200)
+size = Vector3(1000, 0.2, 200)
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
-size = Vector3(200, 0.2, 200)
+size = Vector3(1000, 0.2, 200)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
 albedo_color = Color(0.18, 0.21, 0.2, 1)
+albedo_texture = ExtResource("1_5qceu")
 roughness = 0.95
+uv1_scale = Vector3(0.525, 0.525, 0.525)
+uv1_triplanar = true
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_body"]
 size = Vector3(1.8, 0.5, 4.5)
@@ -33,20 +37,21 @@ tonemap_mode = 2
 [node name="Ground" type="StaticBody3D" parent="." unique_id=63433445]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=1475547058]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 461.2292, 0, 0)
 shape = SubResource("BoxShape3D_ground")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Ground" unique_id=582204111]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 461.50522, 0.3019104, 0.16160583)
 mesh = SubResource("BoxMesh_ground")
 surface_material_override/0 = SubResource("StandardMaterial3D_ground")
 
 [node name="Vehicle" type="RigidBody3D" parent="." unique_id=1781705037]
+mass = 1420.0
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, 0.45, 0.125)
+linear_damp_mode = 1
+angular_damp_mode = 1
 script = ExtResource("1_vehicle_controller")
-model_root_path = NodePath("BodyModelRoot")
-body_model_root_path = NodePath("BodyModelRoot")
-wheel_model_root_path = NodePath("WheelModelRoot")
-auto_detect_wheels = true
-show_editor_rays = true
-show_editor_wheel_alignment = true
 
 [node name="BodyCollision" type="CollisionShape3D" parent="Vehicle" unique_id=1064116990]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
@@ -58,7 +63,6 @@ shape = SubResource("BoxShape3D_body")
 
 [node name="EditorDebugMesh" type="MeshInstance3D" parent="Vehicle" unique_id=456665453]
 mesh = SubResource("ImmediateMesh_editor")
-visible = false
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=749989433]
 script = ExtResource("2_camera_controller")
@@ -68,14 +72,8 @@ target_path = NodePath("../Vehicle")
 current = true
 
 [node name="DebugMenu" parent="." unique_id=2078277035 instance=ExtResource("3_debug_menu")]
-vehicle_path = NodePath("../Vehicle")
 
 [node name="VehicleSetupMenu" parent="." unique_id=2078277036 instance=ExtResource("4_vehicle_setup_menu")]
-vehicle_path = NodePath("../Vehicle")
-body_model_root_path = NodePath("../Vehicle/BodyModelRoot")
-wheel_model_root_path = NodePath("../Vehicle/WheelModelRoot")
-vehicle_body_root_path = NodePath("BodyModelRoot")
-vehicle_wheel_root_path = NodePath("WheelModelRoot")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1892488173]
 transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 10, 0)

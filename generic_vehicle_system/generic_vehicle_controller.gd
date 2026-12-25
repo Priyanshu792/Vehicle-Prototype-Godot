@@ -35,12 +35,38 @@ const TRACTION_SCALE_SPINNING := 0.25
 @export var body_mesh_path := NodePath("")
 ## Search the model root for wheel nodes named FL, FR, RL, or RR.
 @export var auto_detect_wheels := true
+## Use a procedural body and wheels instead of importing model files.
+@export var use_built_in_visual := true
+## Color of the procedural vehicle body.
+@export var built_in_body_color := Color(0.12, 0.45, 0.8, 1)
+## Color of the procedural tires.
+@export var built_in_wheel_color := Color(0.025, 0.025, 0.03, 1)
+## Color of the procedural wheel rims.
+@export var built_in_rim_color := Color(0.55, 0.58, 0.62, 1)
+
+@export_group("Model Transform")
+## Offset applied to the imported body model.
+@export var body_model_offset := Vector3.ZERO
+## Scale applied to the imported body model.
+@export var body_model_scale := Vector3.ONE
+## Rotation of the imported body model in degrees.
+@export var body_model_rotation := Vector3.ZERO
+## Offset applied to the imported wheel model.
+@export var wheel_model_offset := Vector3.ZERO
+## Scale applied to the imported wheel model.
+@export var wheel_model_scale := Vector3.ONE
+## Rotation of the imported wheel model in degrees.
+@export var wheel_model_rotation := Vector3.ZERO
 
 @export_group("Editor Preview")
 ## Show the four wheel raycasts in the editor.
 @export var show_editor_rays := true
 ## Show the wheel models while editing.
 @export var show_editor_wheel_alignment := true
+## Show axis crosses at each wheel pivot.
+@export var show_editor_pivot_gizmos := true
+## Show the body collision bounds.
+@export var show_editor_bounds := true
 ## Steering input used only in the editor preview.
 @export_range(-1.0, 1.0, 0.01) var editor_steer := 0.0
 
@@ -492,8 +518,120 @@ func wheelKey(node_name: String) -> String:
 	return ""
 
 
-func _ready() -> void:
+func createBuiltInVehicle() -> void:
+	var body_root := get_node_or_null(body_model_root_path) as Node3D
+	var wheel_root := get_node_or_null(wheel_model_root_path) as Node3D
+	if body_root == null or wheel_root == null:
+		return
+
+	clearModelRoot(body_root)
+	clearModelRoot(wheel_root)
+	createBuiltInBody(body_root)
+	createBuiltInWheels(wheel_root)
+	use_built_in_visual = true
+	wheel_visual_paths.clear()
+	auto_detect_wheels = true
 	rebuildVehicle()
+
+
+func createBuiltInBody(root: Node3D) -> void:
+	var body := Node3D.new()
+	body.name = "BuiltInBody"
+	root.add_child(body)
+	body.owner = self
+
+	createBoxVisual(
+		body, "LowerBody",
+		Vector3(body_width, body_height, body_length),
+		Vector3(0.0, center_of_mass_offset.y, 0.0),
+		built_in_body_color
+	)
+	createBoxVisual(
+		body, "Cabin",
+		Vector3(body_width * 0.75, body_height * 0.7, body_length * 0.45),
+		Vector3(0.0, center_of_mass_offset.y + body_height * 0.65, -0.2),
+		built_in_body_color
+	)
+	createBoxVisual(
+		body, "Hood",
+		Vector3(body_width * 0.85, 0.12, body_length * 0.25),
+		Vector3(0.0, center_of_mass_offset.y + body_height * 0.55, body_length * 0.3),
+		built_in_body_color
+	)
+	createBoxVisual(
+		body, "Trunk",
+		Vector3(body_width * 0.85, 0.12, body_length * 0.25),
+		Vector3(0.0, center_of_mass_offset.y + body_height * 0.55, -body_length * 0.3),
+		built_in_body_color
+	)
+
+
+func createBuiltInWheels(root: Node3D) -> void:
+	var names := ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]
+	var positions := [
+		Vector3(-track_width * 0.5, mount_height, front_axle_position),
+		Vector3(track_width * 0.5, mount_height, front_axle_position),
+		Vector3(-track_width * 0.5, mount_height, rear_axle_position),
+		Vector3(track_width * 0.5, mount_height, rear_axle_position),
+	]
+	for i in range(names.size()):
+		var wheel := Node3D.new()
+		wheel.name = names[i]
+		wheel.position = positions[i]
+		root.add_child(wheel)
+		wheel.owner = self
+		createCylinderVisual(
+			wheel, "WheelMesh", wheel_radius, 0.22, built_in_wheel_color
+		)
+		createCylinderVisual(
+			wheel, "RimMesh", wheel_radius * 0.48, 0.24, built_in_rim_color
+		)
+
+
+func createBoxVisual(parent: Node3D, node_name: String, size: Vector3,
+		position: Vector3, color: Color) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	parent.add_child(mesh_instance)
+	mesh_instance.owner = self
+	mesh_instance.position = position
+	var box := BoxMesh.new()
+	box.size = size
+	mesh_instance.mesh = box
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	mesh_instance.material_override = material
+
+
+func createCylinderVisual(parent: Node3D, node_name: String, radius: float,
+		height: float, color: Color) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	parent.add_child(mesh_instance)
+	mesh_instance.owner = self
+	mesh_instance.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = radius
+	cylinder.bottom_radius = radius
+	cylinder.height = height
+	cylinder.radial_segments = 24
+	mesh_instance.mesh = cylinder
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	mesh_instance.material_override = material
+
+
+func clearModelRoot(root: Node3D) -> void:
+	for child in root.get_children():
+		root.remove_child(child)
+		child.queue_free()
+
+
+func _ready() -> void:
+	if use_built_in_visual:
+		createBuiltInVehicle()
+	else:
+		rebuildVehicle()
 
 
 func rebuildVehicle() -> void:
@@ -506,6 +644,7 @@ func rebuildVehicle() -> void:
 	angular_damp = 0.0
 
 	setupBody()
+	applyModelTransforms()
 	buildWheels()
 	engine_rpm = idle_rpm
 	gear = 1
@@ -516,6 +655,20 @@ func rebuildVehicle() -> void:
 	steer = 0.0
 	speed_forward = 0.0
 	grounded_wheels = 0
+
+
+func applyModelTransforms() -> void:
+	var body_root := get_node_or_null(body_model_root_path) as Node3D
+	if body_root:
+		body_root.position = body_model_offset
+		body_root.rotation_degrees = body_model_rotation
+		body_root.scale = body_model_scale
+
+	var wheel_root := get_node_or_null(wheel_model_root_path) as Node3D
+	if wheel_root:
+		wheel_root.position = wheel_model_offset
+		wheel_root.rotation_degrees = wheel_model_rotation
+		wheel_root.scale = wheel_model_scale
 
 
 func setupBody() -> void:
@@ -924,20 +1077,81 @@ func updateEditorDebugMesh() -> void:
 	var debug_mesh_instance := get_node_or_null("EditorDebugMesh") as MeshInstance3D
 	if debug_mesh_instance == null:
 		return
-	debug_mesh_instance.visible = show_editor_rays
+	debug_mesh_instance.visible = (
+		show_editor_rays or show_editor_pivot_gizmos
+		or show_editor_bounds or show_editor_wheel_alignment
+	)
 	var mesh := debug_mesh_instance.mesh as ImmediateMesh
 	if mesh == null:
 		return
 	mesh.clear_surfaces()
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	for wheel in wheels:
-		mesh.surface_set_color(Color(0.2, 1.0, 0.2))
-		mesh.surface_add_vertex(to_local(wheel.editor_ray_origin))
-		mesh.surface_set_color(
-			Color(1.0, 0.2, 0.2) if wheel.editor_hit_valid else Color(0.8, 0.8, 0.2)
-		)
-		mesh.surface_add_vertex(to_local(wheel.editor_hit_position))
+	if show_editor_rays:
+		for wheel in wheels:
+			drawLine(
+				mesh,
+				wheel.editor_ray_origin,
+				wheel.editor_hit_position,
+				Color(1.0, 0.2, 0.2) if wheel.editor_hit_valid else Color(0.8, 0.8, 0.2)
+			)
+	if show_editor_pivot_gizmos:
+		drawPivotGizmos(mesh)
+	if show_editor_bounds:
+		drawBodyBounds(mesh)
+	if show_editor_wheel_alignment:
+		drawWheelAlignment(mesh)
 	mesh.surface_end()
+
+
+func drawLine(mesh: ImmediateMesh, from: Vector3, to: Vector3, color: Color) -> void:
+	mesh.surface_set_color(color)
+	mesh.surface_add_vertex(to_local(from))
+	mesh.surface_add_vertex(to_local(to))
+
+
+func drawPivotGizmos(mesh: ImmediateMesh) -> void:
+	for wheel in wheels:
+		var pivot := global_transform * wheel.local_mount
+		drawLine(mesh, pivot, pivot + global_basis.x * 0.15, Color(1.0, 0.2, 0.2))
+		drawLine(mesh, pivot, pivot + global_basis.y * 0.15, Color(0.2, 1.0, 0.2))
+		drawLine(mesh, pivot, pivot + global_basis.z * 0.15, Color(0.2, 0.4, 1.0))
+
+
+func drawBodyBounds(mesh: ImmediateMesh) -> void:
+	var center := Vector3(0.0, center_of_mass_offset.y, 0.0)
+	var half := Vector3(body_width * 0.5, body_height * 0.5, body_length * 0.5)
+	var corners := [
+		center + Vector3(-half.x, -half.y, -half.z),
+		center + Vector3(half.x, -half.y, -half.z),
+		center + Vector3(half.x, half.y, -half.z),
+		center + Vector3(-half.x, half.y, -half.z),
+		center + Vector3(-half.x, -half.y, half.z),
+		center + Vector3(half.x, -half.y, half.z),
+		center + Vector3(half.x, half.y, half.z),
+		center + Vector3(-half.x, half.y, half.z),
+	]
+	var edges := [
+		[0, 1], [1, 2], [2, 3], [3, 0],
+		[4, 5], [5, 6], [6, 7], [7, 4],
+		[0, 4], [1, 5], [2, 6], [3, 7],
+	]
+	for edge in edges:
+		drawLine(
+			mesh,
+			global_transform * corners[edge[0]],
+			global_transform * corners[edge[1]],
+			Color(0.2, 0.8, 1.0)
+		)
+
+
+func drawWheelAlignment(mesh: ImmediateMesh) -> void:
+	for wheel in wheels:
+		var pivot := global_transform * wheel.local_mount
+		var forward := global_basis.z.rotated(
+			global_basis.y, deg_to_rad(-wheel.steer_angle)
+		)
+		drawLine(mesh, pivot, pivot + forward * 0.35, Color(0.2, 1.0, 1.0))
+		drawLine(mesh, pivot, pivot + global_basis.x * 0.35, Color(1.0, 0.2, 1.0))
 
 
 func updateWheelVisuals(delta: float) -> void:

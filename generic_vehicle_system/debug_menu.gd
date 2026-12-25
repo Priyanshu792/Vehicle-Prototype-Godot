@@ -27,7 +27,16 @@ var rebuild_properties := [
 var reset_values := {
 	"vehicle_mass": 1420.0,
 	"body_width": 1.8,
+	"body_length": 4.5,
+	"body_height": 0.5,
 	"track_width": 1.84,
+	"front_axle_position": 1.51,
+	"rear_axle_position": -1.26,
+	"mount_height": 0.67,
+	"wheel_radius": 0.35,
+	"wheel_mass": 20.0,
+	"suspension_travel": 0.4,
+	"editor_steer": 0.0,
 	"spring_rate": 30672.0,
 	"damper_rate": 3067.0,
 	"front_anti_roll_rate": 0.0,
@@ -105,6 +114,60 @@ func setupSliders() -> void:
 		$DebugPanel/ScrollContainer/VBoxContainer/TrackWidthRow/ValueSlider,
 		$DebugPanel/ScrollContainer/VBoxContainer/TrackWidthRow/ValueLabel,
 		1.0, 3.0, 0.01
+	)
+	setupSlider(
+		"body_length",
+		$DebugPanel/ScrollContainer/VBoxContainer/BodyLengthRow/ValueSlider,
+		$DebugPanel/ScrollContainer/VBoxContainer/BodyLengthRow/ValueLabel,
+		2.0, 8.0, 0.01
+	)
+	setupSlider(
+		"body_height",
+		$DebugPanel/ScrollContainer/VBoxContainer/BodyHeightRow/ValueSlider,
+		$DebugPanel/ScrollContainer/VBoxContainer/BodyHeightRow/ValueLabel,
+		0.2, 1.5, 0.01
+	)
+	setupSlider(
+		"front_axle_position",
+		$DebugPanel/ScrollContainer/VBoxContainer/FrontAxleRow/ValueSlider,
+		$DebugPanel/ScrollContainer/VBoxContainer/FrontAxleRow/ValueLabel,
+		-3.0, 3.0, 0.01
+	)
+	setupSlider(
+		"rear_axle_position",
+		$DebugPanel/ScrollContainer/VBoxContainer/RearAxleRow/ValueSlider,
+		$DebugPanel/ScrollContainer/VBoxContainer/RearAxleRow/ValueLabel,
+		-3.0, 3.0, 0.01
+	)
+	setupSlider(
+		"mount_height",
+		$DebugPanel/ScrollContainer/VBoxContainer/MountHeightRow/ValueSlider,
+		$DebugPanel/ScrollContainer/VBoxContainer/MountHeightRow/ValueLabel,
+		0.2, 1.5, 0.01
+	)
+	setupSlider(
+		"wheel_radius",
+		$DebugPanel/ScrollContainer/VBoxContainer/WheelRadiusRow/ValueSlider,
+		$DebugPanel/ScrollContainer/VBoxContainer/WheelRadiusRow/ValueLabel,
+		0.1, 1.0, 0.01
+	)
+	setupSlider(
+		"wheel_mass",
+		$DebugPanel/ScrollContainer/VBoxContainer/WheelMassRow/ValueSlider,
+		$DebugPanel/ScrollContainer/VBoxContainer/WheelMassRow/ValueLabel,
+		5.0, 50.0, 1.0
+	)
+	setupSlider(
+		"suspension_travel",
+		$DebugPanel/ScrollContainer/VBoxContainer/SuspensionTravelRow/ValueSlider,
+		$DebugPanel/ScrollContainer/VBoxContainer/SuspensionTravelRow/ValueLabel,
+		0.1, 1.0, 0.01
+	)
+	setupSlider(
+		"editor_steer",
+		$DebugPanel/ScrollContainer/VBoxContainer/EditorSteerRow/ValueSlider,
+		$DebugPanel/ScrollContainer/VBoxContainer/EditorSteerRow/ValueLabel,
+		-1.0, 1.0, 0.01
 	)
 	setupSlider(
 		"spring_rate",

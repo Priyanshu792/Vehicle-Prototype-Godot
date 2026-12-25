@@ -8,13 +8,14 @@ script = ExtResource("1_vehicle_setup_menu")
 
 [node name="SetupPanel" type="PanelContainer" parent="." unique_id=1182614390]
 custom_minimum_size = Vector2(360, 0)
-offset_left = 400.0
+offset_left = 1783.0
 offset_top = 20.0
-offset_right = 400.0
-offset_bottom = 20.0
+offset_right = 2143.0
+offset_bottom = 640.0
 
 [node name="ScrollContainer" type="ScrollContainer" parent="SetupPanel" unique_id=1807897909]
-custom_minimum_size = Vector2(340, 620)
+custom_minimum_size = Vector2(340, 600)
+layout_mode = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="SetupPanel/ScrollContainer" unique_id=1807897908]
 layout_mode = 2
@@ -28,6 +29,7 @@ text = "Vehicle Setup"
 custom_minimum_size = Vector2(330, 0)
 layout_mode = 2
 placeholder_text = "Body model scene path"
+text_overrun_behavior = 3
 
 [node name="LoadBodyButton" type="Button" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=279991968]
 layout_mode = 2
@@ -37,28 +39,215 @@ text = "Load Body Model..."
 custom_minimum_size = Vector2(330, 0)
 layout_mode = 2
 placeholder_text = "Wheel model scene path"
+text_overrun_behavior = 3
 
 [node name="LoadWheelsButton" type="Button" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=279991969]
 layout_mode = 2
 text = "Load Wheel Model..."
 
+[node name="UseBuiltInButton" type="Button" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=279991970]
+layout_mode = 2
+text = "Use Built-in Vehicle"
+
+[node name="TransformLabel" type="Label" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=279991971]
+layout_mode = 2
+text = "Model Transform Controls"
+
+[node name="TransformGrid" type="GridContainer" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=279991972]
+layout_mode = 2
+columns = 3
+
+[node name="BodyOffsetX" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991973]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Body model offset X"
+min_value = -10.0
+max_value = 10.0
+step = 0.01
+
+[node name="BodyOffsetY" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991974]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Body model offset Y"
+min_value = -10.0
+max_value = 10.0
+step = 0.01
+
+[node name="BodyOffsetZ" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991975]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Body model offset Z"
+min_value = -10.0
+max_value = 10.0
+step = 0.01
+
+[node name="BodyScaleX" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991976]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Body model scale X"
+min_value = 0.01
+max_value = 10.0
+step = 0.01
+value = 1.0
+
+[node name="BodyScaleY" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991977]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Body model scale Y"
+min_value = 0.01
+max_value = 10.0
+step = 0.01
+value = 1.0
+
+[node name="BodyScaleZ" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991978]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Body model scale Z"
+min_value = 0.01
+max_value = 10.0
+step = 0.01
+value = 1.0
+
+[node name="BodyRotationX" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991979]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Body model rotation X"
+min_value = -180.0
+max_value = 180.0
+step = 1.0
+
+[node name="BodyRotationY" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991980]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Body model rotation Y"
+min_value = -180.0
+max_value = 180.0
+step = 1.0
+
+[node name="BodyRotationZ" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991981]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Body model rotation Z"
+min_value = -180.0
+max_value = 180.0
+step = 1.0
+
+[node name="WheelOffsetX" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991982]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Wheel model offset X"
+min_value = -10.0
+max_value = 10.0
+step = 0.01
+
+[node name="WheelOffsetY" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991983]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Wheel model offset Y"
+min_value = -10.0
+max_value = 10.0
+step = 0.01
+
+[node name="WheelOffsetZ" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991984]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Wheel model offset Z"
+min_value = -10.0
+max_value = 10.0
+step = 0.01
+
+[node name="WheelScaleX" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991985]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Wheel model scale X"
+min_value = 0.01
+max_value = 10.0
+step = 0.01
+value = 1.0
+
+[node name="WheelScaleY" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991986]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Wheel model scale Y"
+min_value = 0.01
+max_value = 10.0
+step = 0.01
+value = 1.0
+
+[node name="WheelScaleZ" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991987]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Wheel model scale Z"
+min_value = 0.01
+max_value = 10.0
+step = 0.01
+value = 1.0
+
+[node name="WheelRotationX" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991988]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Wheel model rotation X"
+min_value = -180.0
+max_value = 180.0
+step = 1.0
+
+[node name="WheelRotationY" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991989]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Wheel model rotation Y"
+min_value = -180.0
+max_value = 180.0
+step = 1.0
+
+[node name="WheelRotationZ" type="HSlider" parent="SetupPanel/ScrollContainer/VBoxContainer/TransformGrid" unique_id=279991990]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Wheel model rotation Z"
+min_value = -180.0
+max_value = 180.0
+step = 1.0
+
+[node name="ResetTransformButton" type="Button" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=279991991]
+layout_mode = 2
+text = "Reset Model Transform"
+
 [node name="AutoDetectButton" type="Button" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=1093043749]
 layout_mode = 2
 text = "Auto Detect Wheels"
 
-[node name="SavePathEdit" type="LineEdit" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=1136143075]
+[node name="PackageNameEdit" type="LineEdit" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=1136143075]
 custom_minimum_size = Vector2(330, 0)
 layout_mode = 2
-text = "res://generic_vehicle_system/saved_vehicle.tscn"
-placeholder_text = "res://generic_vehicle_system/saved_vehicle.tscn"
+text = "my_vehicle"
+placeholder_text = "my_vehicle"
+text_overrun_behavior = 3
 
 [node name="SaveSceneButton" type="Button" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=1808400667]
 layout_mode = 2
-text = "Save Vehicle Scene"
+text = "Save Portable Vehicle"
 
 [node name="StatusLabel" type="Label" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=1029703047]
 custom_minimum_size = Vector2(330, 120)
 layout_mode = 2
+autowrap_mode = 3
 text = "Ready. Load body and wheel models separately."
 
 [node name="HideButton" type="Button" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=1439553020]
@@ -67,8 +256,9 @@ text = "Hide Setup (F2)"
 
 [node name="HintLabel" type="Label" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=113488831]
 layout_mode = 2
+autowrap_mode = 3
 text = "F2: toggle setup
-Load body and wheel .glb files separately"
+Load body and wheel files, tune, then save a portable folder"
 
 [node name="FileDialog" type="FileDialog" parent="." unique_id=2120329871]
 title = "Load Vehicle Model"

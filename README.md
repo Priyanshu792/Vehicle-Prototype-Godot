@@ -9,7 +9,8 @@ This project opens the reusable vehicle builder by default.
 3. Press `F2` to open the vehicle setup panel.
 4. Load a body model and a separate wheel model.
 5. Auto-detect the four wheels.
-6. Set a save path and save the configured vehicle scene.
+6. Use the transform controls to fix offsets, scale, and rotation.
+7. Save a portable vehicle package.
 
 The debug menu is available with `F1`. It shows live vehicle data and tuning
 sliders.
@@ -29,3 +30,7 @@ live while you edit. Use `editor_steer`, `show_editor_rays`, and
 
 The project is configured for resizable windows, 1280x720 default size, and
 canvas-item stretching so the menus continue to work at different resolutions.
+
+Saved packages are written to `saved_vehicles/<name>/`. Copy that complete
+folder into another project and instantiate `vehicle.tscn`; the controller
+script and model files are included.

@@ -72,12 +72,22 @@ the values.
 
 Run `vehicle_system.tscn`. The setup panel appears beside the debug menu:
 
+- Use **Use Built-in Vehicle** to create a procedural car with no imported files.
 - Choose a body `.glb`, `.gltf`, `.fbx`, `.dae`, or `.tscn` model.
 - Choose a wheel `.glb`, `.gltf`, `.fbx`, `.dae`, or `.tscn` model.
 - Load the body into `Vehicle/BodyModelRoot`.
 - Load the wheels into `Vehicle/WheelModelRoot`.
 - Auto-detect wheel nodes named `FL`, `FR`, `RL`, or `RR`.
 - Set the save path and save a reusable vehicle scene.
+- Use the transform controls to correct body/wheel offset, scale, and rotation.
+
+The built-in mode is the fastest way to tune body size, wheel size, axle
+positions, suspension, tires, engine, gearbox, and assists. It is generated
+from the current Inspector and debug-menu values.
+
+Saving creates `saved_vehicles/<name>/` with `vehicle.tscn`, a copied
+controller script, and copied body/wheel model files. Copy that complete folder
+to another project and instantiate `vehicle.tscn`.
 
 Press `F2` to show or hide the setup panel. The setup layout is in
 `vehicle_setup_menu.tscn`; `vehicle_setup_menu.gd` only loads, detects, and
