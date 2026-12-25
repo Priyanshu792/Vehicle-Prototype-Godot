@@ -1,0 +1,78 @@
+[gd_scene format=3 uid="uid://gebubasqsgm6"]
+
+[ext_resource type="Script" uid="uid://dnwlbrrmxjio1" path="res://generic_vehicle_system/vehicle_setup_menu.gd" id="1_vehicle_setup_menu"]
+
+[node name="VehicleSetupMenu" type="CanvasLayer" unique_id=1435512715]
+layer = 100
+script = ExtResource("1_vehicle_setup_menu")
+
+[node name="SetupPanel" type="PanelContainer" parent="." unique_id=1182614390]
+custom_minimum_size = Vector2(360, 0)
+offset_left = 400.0
+offset_top = 20.0
+offset_right = 400.0
+offset_bottom = 20.0
+
+[node name="ScrollContainer" type="ScrollContainer" parent="SetupPanel" unique_id=1807897909]
+custom_minimum_size = Vector2(340, 620)
+
+[node name="VBoxContainer" type="VBoxContainer" parent="SetupPanel/ScrollContainer" unique_id=1807897908]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TitleLabel" type="Label" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=32812469]
+layout_mode = 2
+text = "Vehicle Setup"
+
+[node name="BodyPathEdit" type="LineEdit" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=1544691358]
+custom_minimum_size = Vector2(330, 0)
+layout_mode = 2
+placeholder_text = "Body model scene path"
+
+[node name="LoadBodyButton" type="Button" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=279991968]
+layout_mode = 2
+text = "Load Body Model..."
+
+[node name="WheelPathEdit" type="LineEdit" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=1544691359]
+custom_minimum_size = Vector2(330, 0)
+layout_mode = 2
+placeholder_text = "Wheel model scene path"
+
+[node name="LoadWheelsButton" type="Button" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=279991969]
+layout_mode = 2
+text = "Load Wheel Model..."
+
+[node name="AutoDetectButton" type="Button" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=1093043749]
+layout_mode = 2
+text = "Auto Detect Wheels"
+
+[node name="SavePathEdit" type="LineEdit" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=1136143075]
+custom_minimum_size = Vector2(330, 0)
+layout_mode = 2
+text = "res://generic_vehicle_system/saved_vehicle.tscn"
+placeholder_text = "res://generic_vehicle_system/saved_vehicle.tscn"
+
+[node name="SaveSceneButton" type="Button" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=1808400667]
+layout_mode = 2
+text = "Save Vehicle Scene"
+
+[node name="StatusLabel" type="Label" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=1029703047]
+custom_minimum_size = Vector2(330, 120)
+layout_mode = 2
+text = "Ready. Load body and wheel models separately."
+
+[node name="HideButton" type="Button" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=1439553020]
+layout_mode = 2
+text = "Hide Setup (F2)"
+
+[node name="HintLabel" type="Label" parent="SetupPanel/ScrollContainer/VBoxContainer" unique_id=113488831]
+layout_mode = 2
+text = "F2: toggle setup
+Load body and wheel .glb files separately"
+
+[node name="FileDialog" type="FileDialog" parent="." unique_id=2120329871]
+title = "Load Vehicle Model"
+size = Vector2i(900, 600)
+file_mode = 0
+access = 2
+filters = PackedStringArray("*.glb", "*.gltf", "*.fbx", "*.dae", "*.tscn")

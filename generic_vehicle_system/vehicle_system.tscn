@@ -1,7 +1,9 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene format=3 uid="uid://bl0s3nyanbhea"]
 
-[ext_resource type="Script" path="res://generic_vehicle_system/generic_vehicle_controller.gd" id="1_vehicle_controller"]
+[ext_resource type="Script" uid="uid://did00uf76y5n0" path="res://generic_vehicle_system/generic_vehicle_controller.gd" id="1_vehicle_controller"]
 [ext_resource type="Script" path="res://generic_vehicle_system/camera_controller.gd" id="2_camera_controller"]
+[ext_resource type="PackedScene" path="res://generic_vehicle_system/debug_menu.tscn" id="3_debug_menu"]
+[ext_resource type="PackedScene" path="res://generic_vehicle_system/vehicle_setup_menu.tscn" id="4_vehicle_setup_menu"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
 size = Vector3(200, 0.2, 200)
@@ -16,6 +18,8 @@ roughness = 0.95
 [sub_resource type="BoxShape3D" id="BoxShape3D_body"]
 size = Vector3(1.8, 0.5, 4.5)
 
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_editor"]
+
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
 background_color = Color(0.55, 0.7, 0.82, 1)
@@ -24,40 +28,58 @@ ambient_light_color = Color(0.55, 0.65, 0.72, 1)
 ambient_light_energy = 0.7
 tonemap_mode = 2
 
-[node name="Main" type="Node3D"]
+[node name="Main" type="Node3D" unique_id=204560854]
 
-[node name="Ground" type="StaticBody3D" parent="."]
+[node name="Ground" type="StaticBody3D" parent="." unique_id=63433445]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=1475547058]
 shape = SubResource("BoxShape3D_ground")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground" unique_id=582204111]
 mesh = SubResource("BoxMesh_ground")
 surface_material_override/0 = SubResource("StandardMaterial3D_ground")
 
-[node name="Vehicle" type="RigidBody3D" parent="."]
+[node name="Vehicle" type="RigidBody3D" parent="." unique_id=1781705037]
 script = ExtResource("1_vehicle_controller")
-model_root_path = NodePath("ModelRoot")
-body_collision_path = NodePath("BodyCollision")
+model_root_path = NodePath("BodyModelRoot")
+body_model_root_path = NodePath("BodyModelRoot")
+wheel_model_root_path = NodePath("WheelModelRoot")
 auto_detect_wheels = true
+show_editor_rays = true
+show_editor_wheel_alignment = true
 
-[node name="BodyCollision" type="CollisionShape3D" parent="Vehicle"]
-position = Vector3(0, 0.45, 0)
+[node name="BodyCollision" type="CollisionShape3D" parent="Vehicle" unique_id=1064116990]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("BoxShape3D_body")
 
-[node name="ModelRoot" type="Node3D" parent="Vehicle"]
+[node name="BodyModelRoot" type="Node3D" parent="Vehicle" unique_id=456665451]
 
-[node name="CameraRig" type="Node3D" parent="."]
+[node name="WheelModelRoot" type="Node3D" parent="Vehicle" unique_id=456665452]
+
+[node name="EditorDebugMesh" type="MeshInstance3D" parent="Vehicle" unique_id=456665453]
+mesh = SubResource("ImmediateMesh_editor")
+visible = false
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=749989433]
 script = ExtResource("2_camera_controller")
 target_path = NodePath("../Vehicle")
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig"]
-fov = 75.0
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=2078277034]
 current = true
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+[node name="DebugMenu" parent="." unique_id=2078277035 instance=ExtResource("3_debug_menu")]
+vehicle_path = NodePath("../Vehicle")
+
+[node name="VehicleSetupMenu" parent="." unique_id=2078277036 instance=ExtResource("4_vehicle_setup_menu")]
+vehicle_path = NodePath("../Vehicle")
+body_model_root_path = NodePath("../Vehicle/BodyModelRoot")
+wheel_model_root_path = NodePath("../Vehicle/WheelModelRoot")
+vehicle_body_root_path = NodePath("BodyModelRoot")
+vehicle_wheel_root_path = NodePath("WheelModelRoot")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1892488173]
 transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 10, 0)
 shadow_enabled = true
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1936573302]
 environment = SubResource("Environment_main")

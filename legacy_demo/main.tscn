@@ -1,14 +1,14 @@
 [gd_scene format=3 uid="uid://lww0q84knmn0"]
 
 [ext_resource type="Texture2D" uid="uid://bt5btd0geggjl" path="res://assets/icon.svg" id="1_0xm2m"]
-[ext_resource type="Script" uid="uid://dgi7lpi6e8tne" path="res://vehicle_controller.gd" id="1_vehicle_controller"]
-[ext_resource type="Script" uid="uid://boyilml87ks4o" path="res://camera_controller.gd" id="2_camera_controller"]
+[ext_resource type="Script" uid="uid://dgi7lpi6e8tne" path="res://legacy_demo/vehicle_controller.gd" id="1_vehicle_controller"]
+[ext_resource type="Script" uid="uid://boyilml87ks4o" path="res://legacy_demo/camera_controller.gd" id="2_camera_controller"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
-size = Vector3(200, 0.2, 200)
+size = Vector3(1000, 0.2, 200)
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
-size = Vector3(200, 0.2, 200)
+size = Vector3(1000, 0.2, 200)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
 albedo_color = Color(0.18, 0.21, 0.2, 1)
@@ -108,9 +108,11 @@ tonemap_mode = 2
 [node name="Ground" type="StaticBody3D" parent="." unique_id=2090516645]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=604855252]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 357.43024, 0, 0)
 shape = SubResource("BoxShape3D_ground")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Ground" unique_id=1935497322]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 357.43024, 0, 0)
 mesh = SubResource("BoxMesh_ground")
 surface_material_override/0 = SubResource("StandardMaterial3D_ground")
 
@@ -256,3 +258,4 @@ shadow_enabled = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1028897103]
 environment = SubResource("Environment_main")
+

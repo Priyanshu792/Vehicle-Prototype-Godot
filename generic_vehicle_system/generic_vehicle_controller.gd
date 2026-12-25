@@ -1,3 +1,4 @@
+@tool
 extends RigidBody3D
 
 const AIR_DENSITY := 1.225
@@ -23,13 +24,25 @@ const TRACTION_SCALE_SPINNING := 0.25
 
 @export_group("Model Import")
 ## Root node that contains the imported vehicle model.
-@export var model_root_path := NodePath("ModelRoot")
+@export var model_root_path := NodePath("BodyModelRoot")
+## Root node that contains the imported body model.
+@export var body_model_root_path := NodePath("BodyModelRoot")
+## Root node that contains the imported wheel model.
+@export var wheel_model_root_path := NodePath("WheelModelRoot")
 ## Collision shape node that defines the vehicle body.
 @export var body_collision_path := NodePath("BodyCollision")
 ## Optional BoxMesh node for a simple body visual.
 @export var body_mesh_path := NodePath("")
 ## Search the model root for wheel nodes named FL, FR, RL, or RR.
 @export var auto_detect_wheels := true
+
+@export_group("Editor Preview")
+## Show the four wheel raycasts in the editor.
+@export var show_editor_rays := true
+## Show the wheel models while editing.
+@export var show_editor_wheel_alignment := true
+## Steering input used only in the editor preview.
+@export_range(-1.0, 1.0, 0.01) var editor_steer := 0.0
 
 @export_group("Chassis")
 ## Total vehicle mass in kilograms.
@@ -72,6 +85,10 @@ const TRACTION_SCALE_SPINNING := 0.25
 @export_range(1000.0, 100000.0, 100.0) var spring_rate := 30672.0
 ## Damper rate in newton-seconds per meter.
 @export_range(100.0, 10000.0, 10.0) var damper_rate := 3067.0
+## Front axle anti-roll bar rate in newtons per meter.
+@export_range(0.0, 300000.0, 1000.0) var front_anti_roll_rate := 0.0
+## Rear axle anti-roll bar rate in newtons per meter.
+@export_range(0.0, 300000.0, 1000.0) var rear_anti_roll_rate := 0.0
 ## Optional explicit paths for FL, FR, RL, and RR wheel nodes.
 @export var wheel_visual_paths: Array[NodePath] = []
 
@@ -82,6 +99,10 @@ const TRACTION_SCALE_SPINNING := 0.25
 @export_range(0.1, 2.0, 0.01) var tire_lateral_peak_grip := 1.05
 ## Rolling resistance coefficient on a hard road.
 @export_range(0.0, 0.1, 0.001) var rolling_resistance := 0.012
+## Surface grip multiplier, 1 on dry asphalt and lower on ice or gravel.
+@export_range(0.05, 2.0, 0.01) var surface_grip := 1.0
+## Extra rolling resistance added by the surface.
+@export_range(0.0, 0.1, 0.001) var surface_rolling_resistance := 0.0
 
 @export_group("Brakes")
 ## Maximum foot-brake torque per wheel.
@@ -102,6 +123,8 @@ const TRACTION_SCALE_SPINNING := 0.25
 @export_range(3000.0, 10000.0, 100.0) var max_rpm := 7200.0
 ## Engine braking torque near maximum rpm.
 @export_range(0.0, 200.0, 5.0) var engine_brake_torque := 60.0
+## Engine and gearbox inertia at the crankshaft.
+@export_range(0.0, 2.0, 0.01) var engine_inertia := 0.2
 ## Engine speed used while moving off with a closed clutch.
 @export_range(1000.0, 6000.0, 100.0) var launch_rpm := 3600.0
 ## Gear ratios from first gear to top gear.
@@ -110,6 +133,8 @@ const TRACTION_SCALE_SPINNING := 0.25
 @export_range(1.0, 10.0, 0.01) var reverse_ratio := 3.8
 ## Final drive ratio.
 @export_range(1.0, 10.0, 0.01) var final_drive_ratio := 3.556
+## Limited-slip differential strength, 0 open and 1 full lock while a wheel spins.
+@export_range(0.0, 1.0, 0.01) var limited_slip := 0.5
 
 @export_group("Assists")
 ## Strength of traction control from 0 off to 1 full.
@@ -164,9 +189,15 @@ class Wheel:
 	var drive_torque := 0.0
 	var brake_torque := 0.0
 	var inertia := 0.0
+	var driveline_inertia := 0.0
 	var traction_scale := 1.0
+	var traction_brake_level := 0.0
 	var shown_angular_velocity := 0.0
 	var spin_angle := 0.0
+	var editor_ray_origin := Vector3.ZERO
+	var editor_ray_destination := Vector3.ZERO
+	var editor_hit_position := Vector3.ZERO
+	var editor_hit_valid := false
 
 	func _init(p_controller: Node3D, p_local_mount: Vector3, p_side: float,
 			p_axle_position: float, p_is_rear: bool, p_is_driven: bool,
@@ -249,7 +280,9 @@ class Wheel:
 
 		var normal_force := suspension_force * body_up_component()
 		var longitudinal_force := longitudinal_grip * load
-		var rolling_resistance: float = -controller.rolling_resistance * load * controller.clampf(
+		var rolling_resistance: float = -(
+			controller.rolling_resistance + controller.surface_rolling_resistance
+		) * load * controller.clampf(
 			forward_speed / ROLLING_RESISTANCE_SPEED, -1.0, 1.0
 		)
 		var force := contact_normal * normal_force
@@ -307,7 +340,8 @@ class Wheel:
 
 	func updateSpinning(slip_speed: float, absolute_forward_speed: float) -> void:
 		var peak_torque: float = (
-			load * controller.wheel_radius * controller.tire_longitudinal_peak_grip
+			load * controller.wheel_radius
+			* controller.tire_longitudinal_peak_grip * controller.surface_grip
 		)
 		var is_overloaded: bool = abs(drive_torque) > SPIN_OVERLOAD * peak_torque
 		var is_loose: bool = has_own_spin and is_driven and (
@@ -319,8 +353,11 @@ class Wheel:
 		is_spinning = is_overloaded or is_loose
 
 	func limitByWheelTorque(dt: float) -> void:
+		var effective_inertia := inertia
+		if has_own_spin or is_spinning:
+			effective_inertia += driveline_inertia
 		var wheel_torque: float = max(
-			inertia * abs(angular_velocity - forward_speed / controller.wheel_radius) / dt,
+			effective_inertia * abs(angular_velocity - forward_speed / controller.wheel_radius) / dt,
 			brake_torque
 		)
 		var max_grip: float = wheel_torque / controller.wheel_radius / max(load, 0.001)
@@ -328,8 +365,14 @@ class Wheel:
 
 	func applyFrictionCircle() -> void:
 		var combined: float = controller.square_root(
-			pow(longitudinal_grip / controller.tire_longitudinal_peak_grip, 2.0)
-			+ pow(lateral_grip / controller.tire_lateral_peak_grip, 2.0)
+			pow(
+				longitudinal_grip / (controller.tire_longitudinal_peak_grip * controller.surface_grip),
+				2.0
+			)
+			+ pow(
+				lateral_grip / (controller.tire_lateral_peak_grip * controller.surface_grip),
+				2.0
+			)
 		)
 		if combined > 1.0:
 			longitudinal_grip /= combined
@@ -348,17 +391,19 @@ class Wheel:
 			angular_velocity += drive_torque / inertia * dt
 		else:
 			var spin := angular_velocity
+			var effective_inertia := inertia + driveline_inertia
 			spin += (
 				drive_torque - longitudinal_grip * load * controller.wheel_radius
-			) / inertia * dt
+			) / effective_inertia * dt
 			if is_grounded:
 				angular_velocity = spin
 			else:
-				angular_velocity = controller.moveTowards(spin, 0.0, 5.0 / inertia * dt)
+				angular_velocity = controller.moveTowards(spin, 0.0, 5.0 / effective_inertia * dt)
 
 		has_own_spin = not is_grounded or is_spinning
+		var brake_inertia := inertia + driveline_inertia if has_own_spin else inertia
 		angular_velocity = controller.moveTowards(
-			angular_velocity, 0.0, brake_torque / inertia * dt
+			angular_velocity, 0.0, brake_torque / brake_inertia * dt
 		)
 		if is_grounded and not is_spinning:
 			shown_angular_velocity = (
@@ -374,17 +419,18 @@ class Wheel:
 		return controller.global_basis.y.dot(contact_normal)
 
 	func longitudinal_grip_curve(slip: float) -> float:
+		var peak_grip: float = controller.tire_longitudinal_peak_grip * controller.surface_grip
 		if slip <= LONGITUDINAL_PEAK_SLIP:
-			return controller.tire_longitudinal_peak_grip * slip / LONGITUDINAL_PEAK_SLIP
-		var sliding_grip: float = controller.tire_longitudinal_peak_grip * 0.7
+			return peak_grip * slip / LONGITUDINAL_PEAK_SLIP
+		var sliding_grip: float = peak_grip * 0.7
 		return controller.lerp(
-			controller.tire_longitudinal_peak_grip,
+			peak_grip,
 			sliding_grip,
 			(slip - LONGITUDINAL_PEAK_SLIP) / (1.0 - LONGITUDINAL_PEAK_SLIP)
 		)
 
 	func lateral_grip_curve(slip_angle_value: float) -> float:
-		var peak_grip: float = controller.tire_lateral_peak_grip
+		var peak_grip: float = controller.tire_lateral_peak_grip * controller.surface_grip
 		if slip_angle_value <= LATERAL_PEAK_ANGLE:
 			return peak_grip * slip_angle_value / LATERAL_PEAK_ANGLE
 		var sliding_grip: float = peak_grip * 0.75 / 1.05
@@ -407,9 +453,11 @@ func resolveWheelVisuals() -> Array[Node3D]:
 		return result
 
 	var found := {}
-	var model_root := get_node_or_null(model_root_path) as Node3D
-	if model_root:
-		scanWheelNodes(model_root, found)
+	var wheel_root := get_node_or_null(wheel_model_root_path) as Node3D
+	if wheel_root == null:
+		wheel_root = get_node_or_null(model_root_path) as Node3D
+	if wheel_root:
+		scanWheelNodes(wheel_root, found)
 	result.append(found.get("front_left") as Node3D)
 	result.append(found.get("front_right") as Node3D)
 	result.append(found.get("rear_left") as Node3D)
@@ -445,6 +493,10 @@ func wheelKey(node_name: String) -> String:
 
 
 func _ready() -> void:
+	rebuildVehicle()
+
+
+func rebuildVehicle() -> void:
 	mass = vehicle_mass
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = center_of_mass_offset
@@ -453,6 +505,20 @@ func _ready() -> void:
 	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	angular_damp = 0.0
 
+	setupBody()
+	buildWheels()
+	engine_rpm = idle_rpm
+	gear = 1
+	shift_timer = 0.0
+	throttle = 0.0
+	brake = 0.0
+	handbrake = 0.0
+	steer = 0.0
+	speed_forward = 0.0
+	grounded_wheels = 0
+
+
+func setupBody() -> void:
 	var body_collision := get_node_or_null(body_collision_path) as CollisionShape3D
 	if body_collision and body_collision.shape is BoxShape3D:
 		var body_shape := body_collision.shape as BoxShape3D
@@ -465,6 +531,8 @@ func _ready() -> void:
 		body_box.size = Vector3(body_width, body_height, body_length)
 		body_mesh.position = Vector3(0.0, center_of_mass_offset.y, 0.0)
 
+
+func buildWheels() -> void:
 	wheels.clear()
 	var half_track := track_width * 0.5
 	var visual_nodes := resolveWheelVisuals()
@@ -502,9 +570,11 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		wheel.updateContact(state)
 		if wheel.is_grounded:
 			grounded_wheels += 1
+	applyAntiRoll()
 
 	updateGearbox(dt)
 	updateDrive(dt)
+	applyLimitedSlip()
 	updateWheelTorques(state, dt)
 	applyAirDrag(state)
 	updateSpeed(state)
@@ -533,7 +603,9 @@ func updateInput(dt: float) -> void:
 func updateSteering(state: PhysicsDirectBodyState3D) -> void:
 	var min_turn_radius: float = turning_circle * 0.5
 	var speed_squared: float = max(speed_forward * speed_forward, 1.0)
-	var grip_steer: float = tire_lateral_peak_grip * 9.81 * min_turn_radius / speed_squared
+	var grip_steer: float = (
+		tire_lateral_peak_grip * surface_grip * 9.81 * min_turn_radius / speed_squared
+	)
 	var limited_steer := clampf(steer, -grip_steer, grip_steer)
 	if speed_forward > 3.0:
 		var yaw_rate := state.get_angular_velocity().dot(global_basis.y)
@@ -544,7 +616,11 @@ func updateSteering(state: PhysicsDirectBodyState3D) -> void:
 		elif steer < 0.0:
 			limited_steer = clampf(led, steer, 0.0)
 	var steer_for_angles := limited_steer
+	applySteeringAngles(steer_for_angles)
 
+
+func applySteeringAngles(steer_for_angles: float) -> void:
+	var min_turn_radius: float = turning_circle * 0.5
 	var front_inner := 0.0
 	var front_outer := 0.0
 	if abs(steer_for_angles) > 0.0001:
@@ -606,6 +682,7 @@ func updateDrive(dt: float) -> void:
 	for wheel in wheels:
 		wheel.drive_torque = 0.0
 		if wheel.is_driven:
+			wheel.driveline_inertia = engine_inertia * ratio * ratio
 			var drive_share_total := front_drive_share + rear_drive_share
 			var axle_share := rear_drive_share if wheel.is_rear else front_drive_share
 			wheel.drive_torque = (
@@ -613,7 +690,7 @@ func updateDrive(dt: float) -> void:
 			)
 			wheel.drive_torque = capTorque(
 				wheel.drive_torque,
-				wheel.load * wheel_radius * tire_longitudinal_peak_grip
+				wheel.load * wheel_radius * tire_longitudinal_peak_grip * surface_grip
 			)
 
 
@@ -657,7 +734,9 @@ func updateWheelTorques(state: PhysicsDirectBodyState3D, dt: float) -> void:
 	for wheel in wheels:
 		var requested_brake := max_brake_torque * brake
 		requested_brake *= 1.0 if not wheel.is_rear else 0.5
-		var peak_torque := wheel.load * wheel_radius * tire_longitudinal_peak_grip
+		var peak_torque := (
+			wheel.load * wheel_radius * tire_longitudinal_peak_grip * surface_grip
+		)
 		wheel.brake_torque = min(requested_brake, peak_torque)
 		if anti_lock_strength > 0.0:
 			wheel.brake_torque = lerp(
@@ -670,8 +749,91 @@ func updateWheelTorques(state: PhysicsDirectBodyState3D, dt: float) -> void:
 
 		wheel.updateTractionControl(dt)
 		wheel.drive_torque *= wheel.traction_scale
+
+	applyTractionBrake(wheels[0], wheels[1], dt)
+	applyTractionBrake(wheels[2], wheels[3], dt)
+
+	for wheel in wheels:
 		wheel.applyTireForce(state, dt)
 		wheel.updateSpin(dt)
+
+
+func applyAntiRoll() -> void:
+	applyAntiRollPair(wheels[0], wheels[1], front_anti_roll_rate)
+	applyAntiRollPair(wheels[2], wheels[3], rear_anti_roll_rate)
+
+
+func applyAntiRollPair(left: Wheel, right: Wheel, rate: float) -> void:
+	if rate <= 0.0:
+		return
+	var anti_roll := (left.compression - right.compression) * rate
+	if left.is_grounded:
+		left.suspension_force = max(0.0, left.suspension_force + anti_roll)
+		left.load = left.suspension_force
+	if right.is_grounded:
+		right.suspension_force = max(0.0, right.suspension_force - anti_roll)
+		right.load = right.suspension_force
+
+
+func applyLimitedSlip() -> void:
+	applyLimitedSlipPair(wheels[0], wheels[1])
+	applyLimitedSlipPair(wheels[2], wheels[3])
+
+
+func applyLimitedSlipPair(left: Wheel, right: Wheel) -> void:
+	if limited_slip <= 0.0 or not left.is_driven or not right.is_driven:
+		return
+	if not left.is_spinning and not right.is_spinning:
+		return
+	var direction: float = sign(left.drive_torque + right.drive_torque)
+	if direction == 0.0:
+		return
+	var difference: float = (left.angular_velocity - right.angular_velocity) * direction
+	var transfer: float = (
+		limited_slip * abs(left.drive_torque + right.drive_torque) * 0.5
+		* clampf(difference / 2.0, -1.0, 1.0)
+	)
+	left.drive_torque -= transfer * direction
+	right.drive_torque += transfer * direction
+
+
+func applyTractionBrake(left: Wheel, right: Wheel, dt: float) -> void:
+	if traction_control_strength <= 0.0 or not left.is_driven or not right.is_driven:
+		return
+	var left_peak: float = (
+		left.load * wheel_radius * tire_longitudinal_peak_grip * surface_grip
+	)
+	var right_peak: float = (
+		right.load * wheel_radius * tire_longitudinal_peak_grip * surface_grip
+	)
+	var weak := left if left_peak < right_peak else right
+	var strong := right if weak == left else left
+	var weak_peak: float = min(left_peak, right_peak)
+	var strong_peak: float = max(left_peak, right_peak)
+	var weak_torque: float = abs(weak.drive_torque)
+	var strong_torque: float = abs(strong.drive_torque)
+	var excess: float = max(0.0, weak_torque - weak_peak)
+	var strong_overload: float = (
+		strong_torque / strong_peak if strong_peak > 0.0 else INF
+	)
+	var strength: float = (
+		(1.0 - inverseLerp(1.0, 1.25, strong_overload))
+		* traction_control_strength
+	)
+	var ready: bool = (
+		weak_torque >= 0.9 * weak_peak or weak.has_own_spin
+	)
+	var target: float = 1.0 if ready and strength > 0.0 else 0.0
+	var rate: float = 5.0 if target > weak.traction_brake_level else 3.0
+	weak.traction_brake_level = moveTowards(
+		weak.traction_brake_level, target, rate * dt
+	)
+	if weak.traction_brake_level > 0.0:
+		var brake_amount: float = excess * strength * weak.traction_brake_level
+		weak.brake_torque = max(weak.brake_torque, brake_amount)
+		weak.drive_torque = moveTowards(
+			weak.drive_torque, 0.0, brake_amount
+		)
 
 
 func applyAirDrag(state: PhysicsDirectBodyState3D) -> void:
@@ -717,13 +879,75 @@ func capTorque(value: float, limit: float) -> float:
 	return sign(value) * min(abs(value), limit)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		updateEditorPreview()
+	else:
+		updateWheelVisuals(delta)
+
+
+func updateEditorPreview() -> void:
+	if wheels.is_empty():
+		buildWheels()
+	updateEditorRaycasts()
+	applySteeringAngles(editor_steer)
+	updateWheelVisuals(0.0)
+	updateEditorDebugMesh()
+
+
+func updateEditorRaycasts() -> void:
+	var world := get_world_3d()
+	if world == null:
+		return
+	var space := world.direct_space_state
+	for wheel in wheels:
+		var origin := global_transform * wheel.local_mount
+		var destination: Vector3 = origin - global_basis.y * (
+			suspension_travel + wheel_radius
+		)
+		var query := PhysicsRayQueryParameters3D.create(
+			origin, destination, ground_mask, [get_rid()]
+		)
+		var hit := space.intersect_ray(query)
+		wheel.editor_ray_origin = origin
+		wheel.editor_ray_destination = destination
+		wheel.editor_hit_valid = not hit.is_empty()
+		if wheel.editor_hit_valid:
+			wheel.editor_hit_position = hit.position
+			wheel.spring_length = origin.distance_to(hit.position) - wheel_radius
+		else:
+			wheel.editor_hit_position = destination
+			wheel.spring_length = suspension_travel
+
+
+func updateEditorDebugMesh() -> void:
+	var debug_mesh_instance := get_node_or_null("EditorDebugMesh") as MeshInstance3D
+	if debug_mesh_instance == null:
+		return
+	debug_mesh_instance.visible = show_editor_rays
+	var mesh := debug_mesh_instance.mesh as ImmediateMesh
+	if mesh == null:
+		return
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	for wheel in wheels:
+		mesh.surface_set_color(Color(0.2, 1.0, 0.2))
+		mesh.surface_add_vertex(to_local(wheel.editor_ray_origin))
+		mesh.surface_set_color(
+			Color(1.0, 0.2, 0.2) if wheel.editor_hit_valid else Color(0.8, 0.8, 0.2)
+		)
+		mesh.surface_add_vertex(to_local(wheel.editor_hit_position))
+	mesh.surface_end()
+
+
+func updateWheelVisuals(delta: float) -> void:
 	for wheel in wheels:
 		if wheel.visual:
+			wheel.visual.visible = show_editor_wheel_alignment or not Engine.is_editor_hint()
 			wheel.visual.position = wheel.local_mount - Vector3.UP * wheel.spring_length
 			wheel.visual.rotation.y = deg_to_rad(wheel.steer_angle)
 			wheel.spin_angle = fmod(
-				wheel.spin_angle + wheel.shown_angular_velocity * _delta, TAU
+				wheel.spin_angle + wheel.shown_angular_velocity * delta, TAU
 			)
 			if wheel.wheel_mesh:
 				wheel.wheel_mesh.rotation.x = wheel.spin_angle

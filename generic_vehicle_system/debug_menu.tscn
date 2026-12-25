@@ -1,0 +1,354 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://generic_vehicle_system/debug_menu.gd" id="1_debug_menu"]
+
+[node name="DebugMenu" type="CanvasLayer"]
+script = ExtResource("1_debug_menu")
+vehicle_path = NodePath("../Vehicle")
+layer = 100
+
+[node name="DebugPanel" type="PanelContainer" parent="."]
+position = Vector2(20, 20)
+custom_minimum_size = Vector2(360, 0)
+
+[node name="ScrollContainer" type="ScrollContainer" parent="DebugPanel"]
+custom_minimum_size = Vector2(340, 620)
+
+[node name="VBoxContainer" type="VBoxContainer" parent="DebugPanel/ScrollContainer"]
+size_flags_horizontal = 3
+
+[node name="TitleLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+text = "Vehicle Debug"
+
+[node name="StatsLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+custom_minimum_size = Vector2(320, 160)
+text = "Waiting for vehicle..."
+
+[node name="HideButton" type="Button" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+text = "Hide Debug (F1)"
+
+[node name="VehicleMassRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/VehicleMassRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Vehicle Mass"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/VehicleMassRow"]
+size_flags_horizontal = 3
+min_value = 500.0
+max_value = 5000.0
+step = 10.0
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/VehicleMassRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="BodyWidthRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/BodyWidthRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Body Width"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/BodyWidthRow"]
+size_flags_horizontal = 3
+min_value = 1.0
+max_value = 3.0
+step = 0.01
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/BodyWidthRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="TrackWidthRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/TrackWidthRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Track Width"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/TrackWidthRow"]
+size_flags_horizontal = 3
+min_value = 1.0
+max_value = 3.0
+step = 0.01
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/TrackWidthRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="SpringRateRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/SpringRateRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Spring Rate"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/SpringRateRow"]
+size_flags_horizontal = 3
+min_value = 1000.0
+max_value = 100000.0
+step = 100.0
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/SpringRateRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="DamperRateRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/DamperRateRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Damper Rate"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/DamperRateRow"]
+size_flags_horizontal = 3
+min_value = 100.0
+max_value = 10000.0
+step = 10.0
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/DamperRateRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="FrontAntiRollRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/FrontAntiRollRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Front Anti-Roll"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/FrontAntiRollRow"]
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 300000.0
+step = 1000.0
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/FrontAntiRollRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="RearAntiRollRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/RearAntiRollRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Rear Anti-Roll"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/RearAntiRollRow"]
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 300000.0
+step = 1000.0
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/RearAntiRollRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="LongitudinalGripRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/LongitudinalGripRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Longitudinal Grip"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/LongitudinalGripRow"]
+size_flags_horizontal = 3
+min_value = 0.1
+max_value = 2.0
+step = 0.01
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/LongitudinalGripRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="LateralGripRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/LateralGripRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Lateral Grip"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/LateralGripRow"]
+size_flags_horizontal = 3
+min_value = 0.1
+max_value = 2.0
+step = 0.01
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/LateralGripRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="SurfaceGripRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/SurfaceGripRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Surface Grip"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/SurfaceGripRow"]
+size_flags_horizontal = 3
+min_value = 0.05
+max_value = 2.0
+step = 0.01
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/SurfaceGripRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="SurfaceRollingRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/SurfaceRollingRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Surface Rolling"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/SurfaceRollingRow"]
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 0.1
+step = 0.001
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/SurfaceRollingRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="EngineTorqueRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/EngineTorqueRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Engine Torque"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/EngineTorqueRow"]
+size_flags_horizontal = 3
+min_value = 50.0
+max_value = 1000.0
+step = 10.0
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/EngineTorqueRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="FrontDriveRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/FrontDriveRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Front Drive"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/FrontDriveRow"]
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/FrontDriveRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="RearDriveRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/RearDriveRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Rear Drive"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/RearDriveRow"]
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/RearDriveRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="LimitedSlipRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/LimitedSlipRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Limited Slip"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/LimitedSlipRow"]
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/LimitedSlipRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="TractionControlRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/TractionControlRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Traction Control"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/TractionControlRow"]
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/TractionControlRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="AntiLockBrakesRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/AntiLockBrakesRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Anti-Lock Brakes"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/AntiLockBrakesRow"]
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/AntiLockBrakesRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="BrakeTorqueRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/BrakeTorqueRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Brake Torque"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/BrakeTorqueRow"]
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 10000.0
+step = 100.0
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/BrakeTorqueRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="HandbrakeTorqueRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/HandbrakeTorqueRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Handbrake Torque"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/HandbrakeTorqueRow"]
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 15000.0
+step = 100.0
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/HandbrakeTorqueRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="DragAreaRow" type="HBoxContainer" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+
+[node name="PropertyLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/DragAreaRow"]
+custom_minimum_size = Vector2(128, 0)
+text = "Drag Area"
+
+[node name="ValueSlider" type="HSlider" parent="DebugPanel/ScrollContainer/VBoxContainer/DragAreaRow"]
+size_flags_horizontal = 3
+min_value = 0.0
+max_value = 5.0
+step = 0.01
+
+[node name="ValueLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer/DragAreaRow"]
+custom_minimum_size = Vector2(70, 0)
+text = "0"
+
+[node name="ResetButton" type="Button" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+text = "Reset Tuning"
+
+[node name="HintLabel" type="Label" parent="DebugPanel/ScrollContainer/VBoxContainer"]
+text = "F1: toggle menu\nRight mouse: orbit camera\nWheel: zoom"
